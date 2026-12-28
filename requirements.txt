@@ -1,0 +1,8 @@
+# ── 板端（Radxa ROCK 4D，Linux）────────────────────────────
+# 也可以用 Debian 包：sudo apt install python3-opencv python3-numpy python3-serial
+opencv-python
+numpy
+pyserial
+
+# ── 上位机（Windows PC）────────────────────────────────────
+paramiko

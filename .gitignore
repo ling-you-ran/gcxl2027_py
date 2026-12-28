@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行期状态（不进仓库）
+shots/
+state.json
+top_samples.json
+bins.json
+board.txt
+*.log
+
+# 系统
+.DS_Store
+Thumbs.db
