@@ -57,13 +57,35 @@ NEED = ["flow_run.py", "views.py", "top_split.py", "split_oversize.py",
         "shape_poly.py", "glyphs.json"]
 
 
-def connect(host, timeout=8):
-    c = paramiko.SSHClient()
-    c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(hostname=host, port=22, username=USER, password=PASS,
-              timeout=timeout, banner_timeout=timeout, auth_timeout=timeout,
-              look_for_keys=False, allow_agent=False)
-    return c
+def connect(host, timeout=8, tries=3):
+    """连板子。WiFi / sshd 偶尔会瞬时断（EOFError、TimeoutError），重试几次。
+
+    2026-12-29 现场见过一次：both_shot 停在 start_client 的 EOFError
+    （SSH banner 还没读完连接就断了，WiFi 抖动 / sshd 忙），
+    过一会儿就好了。所以这里做 3 次重试，每次隔 1 秒。
+    """
+    import time
+    last = None
+    for i in range(tries):
+        c = paramiko.SSHClient()
+        c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        try:
+            c.connect(hostname=host, port=22, username=USER, password=PASS,
+                      timeout=timeout, banner_timeout=timeout, auth_timeout=timeout,
+                      look_for_keys=False, allow_agent=False)
+            return c
+        except Exception as e:
+            last = e
+            try:
+                c.close()
+            except Exception:
+                pass
+            print("  SSH 连接失败（%s），第 %d/%d 次%s"
+                  % (type(e).__name__, i + 1, tries,
+                     "，重试..." if i + 1 < tries else ""))
+            if i + 1 < tries:
+                time.sleep(1.0)
+    raise last
 
 
 def local_prefix():
