@@ -6,6 +6,7 @@ __pycache__/
 # 运行期状态（不进仓库）
 shots/
 shots_side/
+shots_top/
 state.json
 top_samples.json
 bins.json

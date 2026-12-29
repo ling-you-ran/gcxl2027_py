@@ -40,6 +40,9 @@ python run_flow.py once --send --home   # 单件
 
 手动发指令：`python pc/send_cmd.py`，比如 `11 147.2 88`；回原点就是 `11 0 0`。
 
+拍照看画面（只拍照，不动机器）：`python pc/side_shot.py`（侧视）→ `shots_side/`；
+`python pc/top_shot.py`（俯视）→ `shots_top/`。默认 1280x720，`--640` 回 640x480，`--fixed` 用固定曝光。
+
 ## 程序说明
 
 board/：
@@ -70,6 +73,7 @@ pc/：
 - scoreboard.py — 电脑端计分板窗口。
 - net.py — 找板子、切热点。
 - send_cmd.py — 手动发指令的窗口。
+- side_shot.py / top_shot.py — 侧视 / 俯视拍一张完整画面，存到 shots_side/、shots_top/。
 
 calib/：
 - calib_side_120.py — 用四角 120 mm 重建 board/side_map.json。
