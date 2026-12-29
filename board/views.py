@@ -95,7 +95,8 @@ def scan_side(frame, min_area=MIN_AREA_SIDE, with_shape=False):
 
     out = []
     import mapper as _mp
-    for it in recognize.side_colors(work, min_area=min_area, do_wb=False):
+    for it in recognize.side_colors(work, roi=recognize.SIDE_ROI,
+                                    min_area=min_area, do_wb=False):
         u, v = norm_pos(it["cx"], it["cy"], w, h, "bl")
         # 就近取一个侧视形状结果（用来解开球/圆柱的歧义）
         shp, shp_conf, _d = None, 0.0, 999

@@ -42,9 +42,12 @@ except Exception:
 SIDE_EXP = 500     # 白纸底板 + WB3600 实测，零误检
 TOP_EXP = 500
 
-# 侧视只负责颜色。画面左边 2/3 是机械结构（电线、铝架、黑臂），
-# 全部落在 ROI 外，避免被当成物料。
-SIDE_ROI = (395, 0, 640, 468)
+# 侧视只负责颜色。
+# 2026-12-29 相机移位后重标：四个标定块外沿的并集是 (40,70)-(555,474)，
+# 这就是物块能到达的最远范围；画面其余（线缆/机架/别的物件）全部切掉。
+# 往外留 12px 的边（并夹在画面内），否则方块自己贴着 ROI 边会被「贴边剔除」误杀。
+# 切割后 side_colors 只在 ROI 里跑，既挡掉误检，也快一点。
+SIDE_ROI = (28, 58, 567, 480)
 TOP_ROI = (40, 40, 620, 470)
 
 MIN_AREA = 2500
@@ -524,7 +527,6 @@ def side_colors(frame, roi=None, min_area=1500, max_area=40000, max_aspect=3.0,
     if frame is None:
         return []
     work = white_patch(frame) if do_wb else frame
-    hsv = cv2.cvtColor(work, cv2.COLOR_BGR2HSV)
 
     tm = None
     if on_tray_only:
@@ -541,6 +543,7 @@ def side_colors(frame, roi=None, min_area=1500, max_area=40000, max_aspect=3.0,
 
     x0, y0, x1, y1 = roi or (0, 0, work.shape[1], work.shape[0])
     sub = work[y0:y1, x0:x1]
+    hsv = cv2.cvtColor(sub, cv2.COLOR_BGR2HSV)   # 和 sub 同尺寸（ROI 时是裁剪后的）
     out = []
     # 同色物料挨在一起会连成一整块（实测两个六棱柱连成 129x331 一块），
     # 先按距离变换的峰顶拆开再逐块判。

@@ -79,6 +79,11 @@ calib/：
 - calib_side_120.py — 用四角 120 mm 重建 board/side_map.json。
 - verify_calib.py — 在板端验证标定（打印四角 + 实时抓一帧）。
 
+**2026-12-29 相机移位后已经重标**（只改侧视，没动俯视）：
+四角块 mask 质心 → 老机械坐标，`side_map.json` 已更新。
+画面切割 `SIDE_ROI = (28,58,567,480)`（四角块外沿并集外扩 12px，
+方块外全是线缆 / 机架 / 别的物件）。细节看 `docs/CALIBRATION.md`。
+
 ## 其他
 
 改板端代码不用手动拷，跑 `run_flow.py` 会自动传上去。
