@@ -43,7 +43,7 @@ python run_flow.py once --send --home   # 单件
 拍照看画面（只拍照，不动机器）：`python pc/side_shot.py`（侧视）→ `shots_side/`；
 `python pc/top_shot.py`（俯视）→ `shots_top/`；
 `python pc/both_shot.py`（侧视+俯视拼成一张，左 SIDE 右 TOP）→ `shots_both/`。
-默认 1280x720，`--640` 回 640x480，`--fixed` 用固定曝光。
+默认 1280x720，`--640` 回 640x480；`top_shot.py --fixed` 用固定曝光（和流程一致）。
 
 ## 程序说明
 
