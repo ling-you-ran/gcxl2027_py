@@ -479,6 +479,29 @@ class Runner:
                  % (spec.color_cn(obj["color"]), obj["u"], obj["v"],
                     obj["area"]))
 
+        # 把选中物块的识别框裁出来（带点边），给 HDMI 计分板显示这一小块
+        try:
+            import cv2
+            bx, by, bw, bh = [int(round(v)) for v in obj["box"]]
+            pad = 16
+            hh, ww = sfr.shape[:2]
+            x0 = max(0, bx - pad); y0 = max(0, by - pad)
+            x1 = min(ww, bx + bw + pad); y1 = min(hh, by + bh + pad)
+            crop = sfr[y0:y1, x0:x1]
+            if crop.size:
+                d = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "shots")
+                os.makedirs(d, exist_ok=True)
+                fn = "crop_%s.jpg" % time.strftime("%H%M%S")
+                cv2.imwrite(os.path.join(d, fn), crop)
+                if not hasattr(self, "_last_shots"):
+                    self._last_shots = {}
+                self._last_shots["crop"] = fn
+                self.log("      存图 shots/%s  (识别框 %dx%d)"
+                         % (fn, x1 - x0, y1 - y0))
+        except Exception as e:
+            self.log("      裁剪识别框失败: %s" % e)
+
         self.log("      计时 抓侧视 %.2fs" % (_t_cap - _t0))
         # ① 侧视算出物块真实坐标
         got = mapper.obj_from_pixel((obj["cx"], obj["cy"]),

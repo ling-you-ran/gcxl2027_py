@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """板端 HDMI 计分板：读 state.json，全屏显示「颜色 + 形状 + 盒号」
 
@@ -192,15 +192,21 @@ class ScoreWindow:
         self._show_images(st)
 
     def _show_images(self, st):
-        """只显示一张：side 优先，没有就 top"""
+        """只显示一张：识别框裁图 crop 优先；没有就 side；再没有就 top"""
         from gi.repository import GdkPixbuf
         imgs = st.get("images") or {}
-        key = "side" if imgs.get("side") else ("top" if imgs.get("top") else None)
+        key = None
+        for k in ("crop", "side", "top"):
+            if imgs.get(k):
+                key = k
+                break
         if key is None:
             self.img_view.set_from_pixbuf(None)
             self.img_cap.set_text("")
             return
-        self.img_cap.set_text("侧视 SIDE" if key == "side" else "俯视 TOP")
+        self.img_cap.set_text({"crop": "识别框 · 物块",
+                                "side": "侧视 SIDE",
+                                "top": "俯视 TOP"}[key])
         fn = imgs[key]
         path = fn if os.path.isabs(fn) else os.path.join(
             os.path.dirname(self.path), fn)
