@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Score Display
+Comment=智能分拣 · 识别结果（HDMI 全屏）
+Exec=/usr/bin/python3 /home/radxa/sorting/score_display.py
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

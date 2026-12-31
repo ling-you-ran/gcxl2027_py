@@ -1,7 +1,8 @@
 # gcxl2027_py
 
 智能分拣的视觉部分。RK3576 板子接两个 USB 相机，侧视判颜色、俯视判形状，把坐标发 STM32 电控，分到 1~6 号盒。
-屏幕不用了，结果在电脑上弹个小窗显示（颜色 + 形状）。分类只看颜色。
+结果在电脑上弹个小窗显示（颜色 + 形状）；板子的 HDMI 屏幕上也会全屏显示同一份结果
+（`board/score_display.py`，见下）。分类只看颜色。
 
 ## 目录
 
@@ -45,6 +46,29 @@ python run_flow.py once --send --home   # 单件
 `python pc/both_shot.py`（侧视+俯视拼成一张，左 SIDE 右 TOP）→ `shots_both/`。
 默认 1280x720，`--640` 回 640x480；`top_shot.py --fixed` 用固定曝光（和流程一致）。
 
+## 板端 HDMI 屏幕
+
+板子接 HDMI 屏幕（1920×1080）。已设好 GDM 自动登录 radxa（Plasma X11 桌面），
+登录后 `~/.config/autostart/score-display.desktop` 自动拉起
+`board/score_display.py`（GTK3，全屏），轮询 `state.json` 显示：
+
+```
+智能分拣 · 识别结果
+第 N 件
+颜色       形状
+ 绿        六棱柱
+→ 储物盒 5
+此类第 1 件 · 已完成 5 件 · 抓取 (120.5, 88.2)
+分盒：黄→2  绿→5  白→4  深蓝→3 ...
+```
+
+- 数据来源：`flow_run.py` 每成功一件写的 `state.json`（同一目录）——和电脑端计分板是同一份数据
+- 手动起：`DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority python3 /home/radxa/sorting/score_display.py`
+- 停：`pkill -f score_display.py`；`--windowed` 不全屏；`--state FILE` 换状态文件
+- 板子系统改过的两处：`/etc/gdm3/daemon.conf` 里加了 `AutomaticLoginEnable=true`、
+  `AutomaticLogin=radxa`、`WaylandEnable=false`（原文件备份成了 `daemon.conf.bak.*`）
+- 自启文件在板子 `~/.config/autostart/score-display.desktop`（仓库里的 `board/score_display.desktop` 同一份）
+
 ## 程序说明
 
 board/：
@@ -69,6 +93,8 @@ board/：
 - listen.py — 发一帧并监听电控回包。
 - coord.py — 早期的托盘坐标转换（老代码）。
 - dual_cam.py — 早期的双相机采集封装（老代码）。
+- score_display.py — 板端 HDMI 全屏计分板（GTK3，读 state.json，颜色+形状+盒号）。
+- score_display.desktop — 这份自启文件的副本（装到 ~/.config/autostart/ 用）。
 
 pc/：
 - run_flow.py — 上位机入口：传代码、SSH 跑、读日志、更新计分板。

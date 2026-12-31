@@ -54,7 +54,7 @@ NEED = ["flow_run.py", "views.py", "top_split.py", "split_oversize.py",
         "cameras.json", "proto.py", "cdc_pos.py", "binplan.py", "spec.py",
         "coord.py", "hmi.py", "screen_art.py", "tray_frame.py",
         "mapper.py", "side_map.json", "top_map.json", "send_mode.py",
-        "shape_poly.py", "glyphs.json"]
+        "shape_poly.py", "glyphs.json", "score_display.py"]
 
 
 def connect(host, timeout=8, tries=3):
