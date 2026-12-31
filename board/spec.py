@@ -22,6 +22,7 @@
 SHAPES = [
     "SPHERE",
     "CYLINDER",
+    "CONE",
     "PENTA_PRISM",
     "HEX_PRISM",
     "TRI_PYRAMID",
@@ -35,6 +36,7 @@ SHAPES = [
 SHAPE_CN = {
     "SPHERE": "圆",
     "CYLINDER": "圆柱",
+    "CONE": "圆锥",
     "PENTA_PRISM": "五棱柱",
     "HEX_PRISM": "六棱柱",
     "TRI_PYRAMID": "三棱锥",
@@ -60,6 +62,7 @@ SHAPE_ID = {
     "CUBE": 7,
     "TRI_PRISM": 8,
     "BOX": 9,
+    "CONE": 10,
 }
 SHAPE_FROM_ID = {v: k for k, v in SHAPE_ID.items()}
 
@@ -67,6 +70,7 @@ SHAPE_FROM_ID = {v: k for k, v in SHAPE_ID.items()}
 SHAPE_ALIAS = {
     "圆": "SPHERE", "球": "SPHERE", "球体": "SPHERE", "CIRCLE": "SPHERE",
     "圆柱": "CYLINDER", "圆柱体": "CYLINDER",
+    "圆锥": "CONE", "圆锥体": "CONE", "CONE": "CONE",
     "五棱柱": "PENTA_PRISM", "PENTAGON": "PENTA_PRISM",
     "六棱柱": "HEX_PRISM", "HEXAGON": "HEX_PRISM", "HEX": "HEX_PRISM",
     "三棱锥": "TRI_PYRAMID", "三角锥": "TRI_PYRAMID", "TETRA": "TRI_PYRAMID",
