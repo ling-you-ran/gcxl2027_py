@@ -165,6 +165,18 @@ def scan_top(frame, min_area=MIN_AREA_TOP, split_over=30000):
                             area=p["area"], cx=p["cx"], cy=p["cy"],
                             box=p["box"], view="top"))
 
+    # 深色物料的俯视兜底（同侧视）：WB 后 V<=110 的暗块。
+    # 这些照片里深色物体的颜色掩膜会碎掉，recognize.detect 完全给不出候选。
+    import shape_poly
+    for d in _rec.dark_objects(work, roi=None):
+        if any(abs(d["cx"] - o["cx"]) <= 25 and abs(d["cy"] - o["cy"]) <= 25
+               for o in out):
+            continue
+        sh, cf, _why = shape_poly.classify_top(d["mask"])
+        out.append(dict(color=d["color"], shape=sh, conf=float(cf),
+                        area=d["area"], cx=d["cx"], cy=d["cy"],
+                        box=d["box"], view="top"))
+
     for it in out:
         u, v = norm_pos(it["cx"], it["cy"], w, h, "br")
         it["u"], it["v"] = u, v
