@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """板端 HDMI 计分板：读 state.json，全屏显示「颜色 + 形状 + 盒号」
 
@@ -115,22 +115,13 @@ class ScoreWindow:
         self.l_bins.set_line_wrap(True)
         box.pack_start(self.l_bins, False, False, 4)
 
-        # 这一件的两张图：左侧视、右俯视（state.json 的 images）
-        self.img_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24)
-        self.img_row.set_halign(Gtk.Align.CENTER)
-        box.pack_start(self.img_row, False, False, 2)
-
-        self.img_side = Gtk.Image()
-        self.img_top = Gtk.Image()
-        for cap, im in (("侧视 SIDE", self.img_side), ("俯视 TOP", self.img_top)):
-            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-            lab = Gtk.Label(label=cap)
-            lab.get_style_context().add_class("cap")
-            col.pack_start(lab, False, False, 0)
-            col.pack_start(im, False, False, 0)
-            self.img_row.pack_start(col, False, False, 0)
-        self.img_side.set_size_request(820, 540)
-        self.img_top.set_size_request(820, 540)
+        # 只显示一张图：side 优先（没有就 top）—— state.json 的 images
+        self.img_cap = Gtk.Label(label="")
+        self.img_cap.get_style_context().add_class("cap")
+        box.pack_start(self.img_cap, False, False, 0)
+        self.img_view = Gtk.Image()
+        self.img_view.set_size_request(930, 520)
+        box.pack_start(self.img_view, False, False, 2)
 
         self.win.connect("destroy", Gtk.main_quit)
         if windowed:
@@ -164,7 +155,7 @@ class ScoreWindow:
             self.l_bin.set_text("")
             self.l_foot.set_text("")
             self.l_bins.set_text("")
-            self._show_images({})
+            self._show_images(st)
             return
 
         color = cur.get("color_cn") or "—"
@@ -201,21 +192,23 @@ class ScoreWindow:
         self._show_images(st)
 
     def _show_images(self, st):
-        """把 state.json 里的 images.side / images.top 立刻显示出来"""
+        """只显示一张：side 优先，没有就 top"""
         from gi.repository import GdkPixbuf
         imgs = st.get("images") or {}
-        for key, widget in (("side", self.img_side), ("top", self.img_top)):
-            fn = imgs.get(key)
-            if not fn:
-                widget.set_from_pixbuf(None)
-                continue
-            path = fn if os.path.isabs(fn) else os.path.join(
-                os.path.dirname(self.path), fn)
-            try:
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 820, 540, True)
-                widget.set_from_pixbuf(pix)
-            except Exception:
-                widget.set_from_pixbuf(None)
+        key = "side" if imgs.get("side") else ("top" if imgs.get("top") else None)
+        if key is None:
+            self.img_view.set_from_pixbuf(None)
+            self.img_cap.set_text("")
+            return
+        self.img_cap.set_text("侧视 SIDE" if key == "side" else "俯视 TOP")
+        fn = imgs[key]
+        path = fn if os.path.isabs(fn) else os.path.join(
+            os.path.dirname(self.path), fn)
+        try:
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 930, 520, True)
+            self.img_view.set_from_pixbuf(pix)
+        except Exception:
+            self.img_view.set_from_pixbuf(None)
 
 
 def main():
