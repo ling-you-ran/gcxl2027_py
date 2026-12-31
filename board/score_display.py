@@ -28,14 +28,14 @@ POLL_MS = 250
 CSS = b"""
 window { background-color: #0b1b2b; }
 label { color: #e8eef5; font-family: "Noto Sans CJK SC"; }
-.title { font-size: 30px; color: #7fa8c9; }
-.seq   { font-size: 46px; color: #b8c7d6; }
-.cap   { font-size: 28px; color: #7fa8c9; }
-.color { font-size: 130px; font-weight: bold; }
-.shape { font-size: 92px; font-weight: bold; color: #58b9f5; }
-.bin   { font-size: 58px; font-weight: bold; color: #f5821f; }
-.foot  { font-size: 26px; color: #b8c7d6; }
-.bins  { font-size: 22px; color: #7fa8c9; }
+.title { font-size: 26px; color: #7fa8c9; }
+.seq   { font-size: 40px; color: #b8c7d6; }
+.cap   { font-size: 24px; color: #7fa8c9; }
+.color { font-size: 100px; font-weight: bold; }
+.shape { font-size: 76px; font-weight: bold; color: #58b9f5; }
+.bin   { font-size: 48px; font-weight: bold; color: #f5821f; }
+.foot  { font-size: 22px; color: #b8c7d6; }
+.bins  { font-size: 20px; color: #7fa8c9; }
 """
 
 
@@ -115,6 +115,23 @@ class ScoreWindow:
         self.l_bins.set_line_wrap(True)
         box.pack_start(self.l_bins, False, False, 4)
 
+        # 这一件的两张图：左侧视、右俯视（state.json 的 images）
+        self.img_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24)
+        self.img_row.set_halign(Gtk.Align.CENTER)
+        box.pack_start(self.img_row, False, False, 2)
+
+        self.img_side = Gtk.Image()
+        self.img_top = Gtk.Image()
+        for cap, im in (("侧视 SIDE", self.img_side), ("俯视 TOP", self.img_top)):
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            lab = Gtk.Label(label=cap)
+            lab.get_style_context().add_class("cap")
+            col.pack_start(lab, False, False, 0)
+            col.pack_start(im, False, False, 0)
+            self.img_row.pack_start(col, False, False, 0)
+        self.img_side.set_size_request(820, 540)
+        self.img_top.set_size_request(820, 540)
+
         self.win.connect("destroy", Gtk.main_quit)
         if windowed:
             self.win.resize(1100, 760)
@@ -147,6 +164,7 @@ class ScoreWindow:
             self.l_bin.set_text("")
             self.l_foot.set_text("")
             self.l_bins.set_text("")
+            self._show_images({})
             return
 
         color = cur.get("color_cn") or "—"
@@ -180,6 +198,24 @@ class ScoreWindow:
             if c and c != "未知":
                 bs.append("%s→%d" % (c, b.get("bin")))
         self.l_bins.set_text("分盒：" + "    ".join(bs) if bs else "")
+        self._show_images(st)
+
+    def _show_images(self, st):
+        """把 state.json 里的 images.side / images.top 立刻显示出来"""
+        from gi.repository import GdkPixbuf
+        imgs = st.get("images") or {}
+        for key, widget in (("side", self.img_side), ("top", self.img_top)):
+            fn = imgs.get(key)
+            if not fn:
+                widget.set_from_pixbuf(None)
+                continue
+            path = fn if os.path.isabs(fn) else os.path.join(
+                os.path.dirname(self.path), fn)
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 820, 540, True)
+                widget.set_from_pixbuf(pix)
+            except Exception:
+                widget.set_from_pixbuf(None)
 
 
 def main():

@@ -337,6 +337,9 @@ class Runner:
                                       str(getattr(self, "_seq", 0)),
                                       tag)
             cv2.imwrite(_o.path.join(d, name), frame)
+            if not hasattr(self, "_last_shots"):
+                self._last_shots = {}
+            self._last_shots[tag] = name
             self.log("      存图 shots/%s" % name)
         except Exception as e:
             self.log("      存图失败: %s" % e)
@@ -367,8 +370,11 @@ class Runner:
                            color=str(item.get("color", "")),
                            shape=str(item.get("shape", "")),
                            bin=bin_, x=item.get("x"), y=item.get("y"))
+            imgs = {}
+            for k, v in (getattr(self, "_last_shots", None) or {}).items():
+                imgs[k] = "shots/" + v
             data = dict(ts=_time.time(), tag=tag, running=True,
-                        current=cur, bins=bins,
+                        current=cur, bins=bins, images=imgs,
                         done=self.done, fail=self.fail,
                         used=self.alloc.used(),
                         elapsed=round(_time.time() - self.t0, 1)
@@ -383,6 +389,7 @@ class Runner:
     def step(self, idx):
         print()
         print("  ==== 第 %d 件 ====" % idx)
+        self._last_shots = {}   # 这一件的图（side / top），写进 state.json 给 HDMI 计分板
 
         # 1. 侧视识别，取最靠左下角的一件
         # 每件开始前先回到观察位。夹完一件后机器会开到储物盒那边，

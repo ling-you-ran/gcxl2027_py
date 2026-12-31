@@ -63,11 +63,17 @@ python run_flow.py once --send --home   # 单件
 ```
 
 - 数据来源：`flow_run.py` 每成功一件写的 `state.json`（同一目录）——和电脑端计分板是同一份数据
+- 屏幕下方还有这一件的两张现场图：左边 **侧视 SIDE**、右边 **俯视 TOP**
+  （`state.json` 的 `images: {side: "shots/…_side.jpg", top: "shots/…_top.jpg"}`，
+  flow_run 在每件开始时清 `_last_shots`、`_save_shot` 记文件名，`_dump_state` 写进 images）
 - 手动起：`DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority python3 /home/radxa/sorting/score_display.py`
 - 停：`pkill -f score_display.py`；`--windowed` 不全屏；`--state FILE` 换状态文件
 - 板子系统改过的两处：`/etc/gdm3/daemon.conf` 里加了 `AutomaticLoginEnable=true`、
   `AutomaticLogin=radxa`、`WaylandEnable=false`（原文件备份成了 `daemon.conf.bak.*`）
-- 自启文件在板子 `~/.config/autostart/score-display.desktop`（仓库里的 `board/score_display.desktop` 同一份）
+- 自启文件在板子 `~/.config/autostart/score-display.desktop`（仓库里的 `board/score_display.desktop` 同一份；
+  Exec 先 `xset s off; xset -dpms` 再起 python）
+- 板子另外关了 KDE 的自动锁屏/熄屏：`~/.config/kscreenlockerrc` 的 `[Daemon] Autolock=false LockOnResume=false`；
+  `~/.config/powermanagementprofilesrc` 里 `[AC]` 各段的 `idleTime=0`（DPMSControl/DimDisplay/SuspendSession）
 
 ## 程序说明
 
