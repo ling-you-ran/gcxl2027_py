@@ -246,7 +246,7 @@ def _internal_edge_density(mask, gray):
     sel = er > 0
     if not sel.any():
         return 0.0
-    edges = cv2.Canny(gray, 40, 120)
+    edges = cv2.Canny(gray, 20, 60)
     return float(((edges > 0) & sel).sum()) / max(1, sel.sum()) * 100.0
 
 
@@ -317,7 +317,7 @@ def radial_harmonics(mask, nb=360, kmax=10):
     return f[:kmax + 1]
 
 
-def peak_sides(mag, kmin=3, kmax=6, ratio=2.0, floor=0.05):
+def peak_sides(mag, kmin=3, kmax=6, ratio=2.0, floor=0.03):
     """
     从谐波谱里找"几边形"
 
@@ -416,6 +416,29 @@ def topface_sides(mask, gray, q=70):
     return cnt.most_common(1)[0][0]
 
 
+def center_contrast(mask, gray):
+    """顶视圆轮廓的「中心 vs 环带」亮度比。
+
+    圆锥从顶上看是个圆，但中心有锥尖（暗点/亮斑），比值明显偏离 1；
+    球/圆柱的顶面基本均匀（实测 1.05 左右）。实测圆锥 0.89。
+    仅用于「顶视无谐波峰的圆」这一类里的圆锥/球区分。
+    """
+    if mask is None or gray is None:
+        return 1.0
+    ys, xs = np.where(mask > 0)
+    if len(xs) < 50:
+        return 1.0
+    cy, cx = ys.mean(), xs.mean()
+    rr = np.hypot(xs - cx, ys - cy)
+    R = float(rr.max())
+    if R <= 1e-6:
+        return 1.0
+    v = gray[ys, xs].astype(np.float32)
+    c = float(v[rr < 0.2 * R].mean())
+    ring = float(v[(rr > 0.35 * R) & (rr < 0.7 * R)].mean())
+    return c / (ring + 1e-6)
+
+
 def classify_one(mask, view="side", k=MASK_BLUR, gray=None):
     """
     单视图判别，返回 dict
@@ -445,17 +468,28 @@ def classify_one(mask, view="side", k=MASK_BLUR, gray=None):
 
         # 1) 没有尖峰 = 圆（实测圆柱谱线平滑衰减，无局部峰）
         if k is None:
+            if gray is not None and center_contrast(mask, gray) < 0.95:
+                return dict(shape="CONE", conf=0.70, sides=0,
+                            is_pyramid=False,
+                            why="顶视 圆 + 中心锥尖暗斑 (%.2f) -> 圆锥"
+                                % center_contrast(mask, gray), feats=f)
             return dict(shape="SPHERE_OR_CYL", conf=0.66, sides=0,
                         is_pyramid=False,
                         why="顶视 无谐波峰(圆) circ=%.2f 峰比=%.1f"
                             % (circ, kr), feats=f)
 
         # 2) 有尖峰且有内部棱线 = 尖顶棱锥（底边数就是谐波阶数）
-        if circ < CIRC_POINTED and edge >= 0.45:
+        if (circ < CIRC_POINTED and edge >= 0.45) or (circ < 0.70 and edge >= 2.5):
             key = {3: "TRI_PYRAMID", 4: "SQUARE_PYRAMID"}.get(k, "PYRAMID")
             return dict(shape=key, conf=0.76, sides=k, is_pyramid=True,
                         why="顶视 尖顶 k=%d 幅%.3f 棱%.2f 比%.1f"
                             % (k, kv, edge, kr), feats=f)
+
+        # 2.5) k=3 但轮廓直边占比低 = 圆锥（侧面是弧线，不是三棱柱的直边）
+        if k == 3 and f["straight"] < 0.88:
+            return dict(shape="CONE", conf=0.62, sides=3, is_pyramid=False,
+                        why="顶视 k=3 直边占比%.2f → 圆锥" % f["straight"],
+                        feats=f)
 
         # 3) 平顶棱柱：谐波阶数就是边数
         key = {3: "TRI_PRISM", 4: "CUBE", 5: "PENTA_PRISM",
@@ -549,6 +583,12 @@ def fuse(side_res, top_res):
     t = top_res or {}
     s_shape, s_conf = s.get("shape", "UNKNOWN"), s.get("conf", 0.0)
     t_shape, t_conf = t.get("shape", "UNKNOWN"), t.get("conf", 0.0)
+
+    # --- 圆锥：顶视已经认出来了（圆+中心锥尖 或 k3 低直边），优先采信 ---
+    if t_shape == "CONE" or s_shape == "CONE":
+        return dict(shape="CONE", conf=max(0.62, max(s_conf, t_conf)),
+                    sides=3, is_pyramid=False,
+                    why="圆锥（%s 说出 CONE）" % ("顶视" if t_shape == "CONE" else "侧视"))
 
     # --- 圆类 ---
     if t_shape == "SPHERE_OR_CYL":

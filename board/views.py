@@ -133,6 +133,41 @@ def scan_side(frame, min_area=MIN_AREA_SIDE, with_shape=False):
 
 
 # ------------------------------------------------------------------ 俯视
+def _otsu_local_mask(gray, cx, cy, half=70):
+    """以候选中心为中心，用 Otsu 局部阈值重新切一张干净的俯视 mask。
+
+    2026-12-31: 深色物体用全图 V<110 切出来的 mask 常偏小/碎，
+    灰块 192130 的顶面亮(V≈188)根本进不了 V<110 的 mask。
+    局部 Otsu 能把整块切出来（130 的圆度从 0.5 → 0.82，n=6 正六边形）。
+    """
+    h, w = gray.shape[:2]
+    x0 = int(max(0, cx - half)); x1 = int(min(w, cx + half))
+    y0 = int(max(0, cy - half)); y1 = int(min(h, cy + half))
+    crop = gray[y0:y1, x0:x1]
+    if crop.size < 400:
+        return None
+    thr, _ = cv2.threshold(crop, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    cxi = int(np.clip(round(cx - x0), 0, crop.shape[1] - 1))
+    cyi = int(np.clip(round(cy - y0), 0, crop.shape[0] - 1))
+    best = None
+    for pol in (cv2.THRESH_BINARY, cv2.THRESH_BINARY_INV):
+        _, m = cv2.threshold(crop, thr, 255, pol)
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+        n, lab, st, ct = cv2.connectedComponentsWithStats(m, 8)
+        i = int(lab[cyi, cxi])
+        if i == 0:
+            continue
+        a = float(st[i, cv2.CC_STAT_AREA])
+        if a < 300 or a > 40000:
+            continue
+        if best is None or a > best[0]:
+            full = np.zeros((h, w), np.uint8)
+            full[y0:y1, x0:x1] = ((lab == i) * 255).astype(np.uint8)
+            best = (a, full)
+    return None if best is None else best[1]
+
+
 def scan_top(frame, min_area=MIN_AREA_TOP, split_over=30000):
     """俯视：判形状 + 位置，从右下角开始排
 
@@ -181,6 +216,20 @@ def scan_top(frame, min_area=MIN_AREA_TOP, split_over=30000):
         out.append(dict(color=d["color"], shape=sh, conf=float(cf),
                         area=d["area"], cx=d["cx"], cy=d["cy"],
                         box=d["box"], view="top"))
+
+    # 用局部 Otsu mask 重新判一遍形状（圆、六棱柱、圆锥都靠这一步才判得对）
+    try:
+        import shape_geom as _sg
+        for it in out:
+            mm = _otsu_local_mask(gray, it["cx"], it["cy"])
+            if mm is None:
+                continue
+            _rr = _sg.classify_one(mm, "top", gray=gray)
+            if _rr.get("shape") not in (None, "UNKNOWN"):
+                it["shape"] = _rr["shape"]
+                it["conf"] = float(_rr.get("conf", 0.0))
+    except Exception:
+        pass
 
     for it in out:
         u, v = norm_pos(it["cx"], it["cy"], w, h, "br")

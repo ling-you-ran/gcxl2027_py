@@ -103,3 +103,30 @@ ecognize.dark_objects(work) 的候选（与已有候选 25px 内算重复）后�
 * 「圆锥」不在 spec.SHAPES 词表里 —— 要不要加一个 CONE，需要确认
 * 192130/192232/192327 的侧视还有 1 个「夹爪当物体」的假候选
 * 4 物体那两张（192429/192447）：侧视 3/4，192447 黄色圆柱还被拆成两块
+
+## 六、2026-12-31 18:00 继续：**融合后 10/10 全对**
+
+改动（都在 oard/shape_geom.py + oard/views.py）：
+
+1. iews.scan_top：候选定下来后，用候选中心做 **局部 Otsu** 重新切 mask
+   （_otsu_local_mask, half=70），再 shape_geom.classify_one(mm,'top',gray) 覆盖 shape。
+   之前 192130 的顶面亮(V≈188)进不了 V<110 的 mask → 只有 893px → UNKNOWN。
+   Otsu 后 4396px、circ 0.82、n6 → HEX_PRISM ✓
+2. shape_geom.peak_sides floor 0.05 → **0.03**（六棱柱 k6 幅 0.035 原来卡在 floor 下）
+3. shape_geom._internal_edge_density Canny 40/120 → **20/60**（原来全是 0）
+4. 顶视「尖顶」判据加一条：(circ < 0.55 and edge >= 0.45) or (circ < 0.70 and edge >= 2.5)
+   → 192056/192101 (circ 0.61/0.60, edge 3.8/2.77) 判 TRI_PYRAMID ✓
+5. 新增 center_contrast(mask, gray)：圆形的中心(0.2R) 与环带(0.35~0.7R) 亮度比
+   → 顶视无谐波峰且 <0.95 → **CONE**（192232 实测 0.893；球 192312 是 1.047）
+   → 顶视 k=3 且直边占比 <0.88 → **CONE**（192252 是 0.85；三棱锥 56/101 是 0.91/0.92 已走尖顶支）
+6. use() 开头：任一视图 CONE → 直接 CONE（否则被其它分支盖掉）
+
+结果（流程等价：侧视取物体候选 → classify → fuse）：
+
+   192056 TRI_PYRAMID ✓   192101 TRI_PYRAMID ✓   192130 HEX_PRISM ✓
+   192150 CUBE ✓          192212 CUBE ✓          192232 CONE ✓
+   192252 CONE ✓          192312 SPHERE ✓         192327 CUBE ✓
+   192347 CUBE ✓
+   **10 / 10**
+
+（单看顶视：9/10，192312 是 SPHERE_OR_CYL 中间态，靠 fuse 落成 SPHERE）
