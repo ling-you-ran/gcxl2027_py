@@ -95,8 +95,16 @@ def scan_side(frame, min_area=MIN_AREA_SIDE, with_shape=False):
 
     out = []
     import mapper as _mp
-    for it in recognize.side_colors(work, roi=recognize.SIDE_ROI,
-                                    min_area=min_area, do_wb=False):
+    # 深色物料兜底：WB 后 V<=110 的暗物体（阈值缝隙漏掉的那些）
+    _cands = list(recognize.side_colors(work, roi=recognize.SIDE_ROI,
+                                         min_area=min_area, do_wb=False))
+    for _d in recognize.dark_objects(work, roi=recognize.SIDE_ROI):
+        if any(abs(_d["cx"] - _c["cx"]) <= 25 and abs(_d["cy"] - _c["cy"]) <= 25
+               for _c in _cands):
+            continue
+        _cands.append(_d)
+
+    for it in _cands:
         u, v = norm_pos(it["cx"], it["cy"], w, h, "bl")
         # 就近取一个侧视形状结果（用来解开球/圆柱的歧义）
         shp, shp_conf, _d = None, 0.0, 999

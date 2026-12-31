@@ -690,6 +690,57 @@ def side_colors(frame, roi=None, min_area=1500, max_area=40000, max_aspect=3.0,
     return out
 
 
+def dark_objects(frame, roi=None, v_max=110, min_area=300, max_area=40000,
+                 max_aspect=3.0, min_fill=0.30):
+    """白平衡之后深色物料的兜底检测（按亮度阈值切）。
+
+    2026-12-31 试拍发现：深色物料 WB 后 S 多在 45~145、V 85~110，
+    卡在 GRAY(s<=95,v>=105) 和 DARKBLUE(s>=110) 的边界缝里，掩膜碎成几块
+    → 面积不够，side_colors 全丢。
+    托盘 WB 后 V 约 175~210，所以直接 V<=110 就能把暗物体切出来。
+    """
+    import cv2
+    import numpy as np
+    if frame is None:
+        return []
+    h, w = frame.shape[:2]
+    x0, y0, x1, y1 = roi or (0, 0, w, h)
+    sub = frame[y0:y1, x0:x1]
+    hsv = cv2.cvtColor(sub, cv2.COLOR_BGR2HSV)
+    m = (hsv[..., 2] <= v_max).astype(np.uint8) * 255
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    out = []
+    for c in cnts:
+        a = cv2.contourArea(c)
+        if a < min_area or a > max_area:
+            continue
+        x, y, bw, bh = cv2.boundingRect(c)
+        if max(bw, bh) / max(1.0, min(bw, bh)) > max_aspect:
+            continue
+        if a / float(bw * bh + 1e-6) < min_fill:
+            continue
+        M = cv2.moments(c)
+        if M["m00"] <= 0:
+            continue
+        cx, cy = x0 + M["m10"] / M["m00"], y0 + M["m01"] / M["m00"]
+        _m = np.zeros(sub.shape[:2], np.uint8)
+        cv2.drawContours(_m, [c], -1, 255, -1)
+        ss = float(np.median(hsv[..., 1][_m > 0]))
+        vv = float(np.median(hsv[..., 2][_m > 0]))
+        if ss >= 100:
+            cname = "DARKBLUE"
+        elif vv < 55:
+            cname = "BLACK"
+        else:
+            cname = "GRAY"
+        out.append(dict(color=cname, area=a, cx=cx, cy=cy,
+                        box=(x0 + x, y0 + y, bw, bh), mask=_m, view="side"))
+    out.sort(key=lambda d: -d["area"])
+    return out
+
+
 def scan_view(dev, exp, roi, view, frames=5, max_dist=45, rotate=False):
     """
     多帧投票（按最近邻跟踪，不分桶）
