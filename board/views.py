@@ -124,6 +124,11 @@ def scan_side(frame, min_area=MIN_AREA_SIDE, with_shape=False):
                         area=it["area"], cx=it["cx"], cy=it["cy"],
                         box=it["box"], u=u, v=v, view="side",
                         mask=it.get("mask")))
+    try:
+        import assist_scope
+        out = assist_scope.apply_colors(out)
+    except Exception:
+        pass
     return order_objects(out)
 
 
@@ -180,6 +185,11 @@ def scan_top(frame, min_area=MIN_AREA_TOP, split_over=30000):
     for it in out:
         u, v = norm_pos(it["cx"], it["cy"], w, h, "br")
         it["u"], it["v"] = u, v
+    try:
+        import assist_scope
+        out = assist_scope.apply_shapes(out)
+    except Exception:
+        pass
     return order_objects(out)
 
 
