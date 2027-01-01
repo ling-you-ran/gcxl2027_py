@@ -46,8 +46,10 @@ import views
 CFG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cameras.json")
 # 分盒键：颜色和形状都相同才算同一类
 def _bin_key(obj):
-    # 分类只看颜色（快上场，简化：形状不参与分类）
-    return spec.norm_color(obj.get("color", "UNKNOWN"))
+    # 分类 = 颜色 + 形状，两者都相同才算同一类（赛题规则）
+    # 注意：曾有一轮现场要求「只看颜色」，那是当次的临时简化，不是默认规则
+    return "%s/%s" % (spec.norm_color(obj.get("color", "UNKNOWN")),
+                      str(obj.get("shape", "UNKNOWN")).upper())
 
 
 OK_TIMEOUT = 20.0

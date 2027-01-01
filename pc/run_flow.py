@@ -19,7 +19,7 @@
 说明
     不加 --send 就是干跑：板端只打印帧，不发串口（但 --home 仍会真发回原点，
     要纯干跑请加 --no-home）。
-    板端代码在 ../board，每次运行会经 SFTP 覆盖上传到 /home/radxa/sorting。
+    板端代码在 ../board，每次运行会经 SFTP 覆盖上传到 /home/radxa/project/gcxl2027_py。
 """
 
 import concurrent.futures
@@ -47,7 +47,7 @@ except Exception:
 RT = os.path.abspath(os.path.join(HERE, "..", "board"))
 USER = "radxa"
 PASS = "radxa"
-REMOTE_DIR = "/home/radxa/sorting"
+REMOTE_DIR = "/home/radxa/project/gcxl2027_py"
 
 NEED = ["flow_run.py", "views.py", "top_split.py", "split_oversize.py",
         "recognize.py", "color_rules.py", "shape_geom.py", "camset.py",

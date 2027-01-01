@@ -7,7 +7,7 @@ flow_run 每处理成功一件会写 state.json（在主目录里，和本文件
 
 用法
     DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority \
-        python3 /home/radxa/sorting/score_display.py
+        python3 /home/radxa/project/gcxl2027_py/score_display.py
 
     python3 score_display.py --windowed   # 不占全屏（调试）
     python3 score_display.py --state FILE # 换一个状态文件

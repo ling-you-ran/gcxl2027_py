@@ -2,7 +2,7 @@
 
 智能分拣的视觉部分。RK3576 板子接两个 USB 相机，侧视判颜色、俯视判形状，把坐标发 STM32 电控，分到 1~6 号盒。
 结果在电脑上弹个小窗显示（颜色 + 形状）；板子的 HDMI 屏幕上也会全屏显示同一份结果
-（`board/score_display.py`，见下）。分类只看颜色。
+（`board/score_display.py`，见下）。分类键 = 颜色 + 形状。
 
 ## 目录
 
@@ -18,6 +18,7 @@ gcxl2027_py/
 
 ## 怎么跑
 
+板端代码目录：`/home/radxa/project/gcxl2027_py`（板子的 `~/project/gcxl2027_py`；PC 端经 SFTP 上传到这里）。
 板子：`pip install opencv-python numpy pyserial`
 电脑：`pip install -r requirements.txt`（就一个 paramiko），Python 3.10+。
 
@@ -37,7 +38,7 @@ python run_flow.py once --send --home   # 单件
 - 不加 `--send` = 干跑（只打印帧，不动机器）
 - `--no-show` 不弹计分板，`--hmi` 刷串口屏（默认不刷），`--preview-bin` 到发盒号前停
 - 想停：`ssh radxa@<板子IP> "pkill -f flow_run"`
-- 抓的图存在板子 `/home/radxa/sorting/shots/`
+- 抓的图存在板子 `/home/radxa/project/gcxl2027_py/shots/`
 
 手动发指令：`python pc/send_cmd.py`，比如 `11 147.2 88`；回原点就是 `11 0 0`。
 
@@ -67,7 +68,7 @@ python run_flow.py once --send --home   # 单件
   （`state.json` 的 `images.crop = "shots/crop_…jpg"`：flow_run 选中 obj 后按 `obj["box"]` 加 16px 边距
   从侧视帧裁出来；没有 crop 才退回 `side`，再没有才用 `top`。`_save_shot` 记的 side/top 原图也仍在 images 里）
   `_last_shots` 在每件开始时清空，`_dump_state` 把 images 写进 state.json
-- 手动起：`DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority python3 /home/radxa/sorting/score_display.py`
+- 手动起：`DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority python3 /home/radxa/project/gcxl2027_py/score_display.py`
 - 停：`pkill -f score_display.py`；`--windowed` 不全屏；`--state FILE` 换状态文件
 - 板子系统改过的两处：`/etc/gdm3/daemon.conf` 里加了 `AutomaticLoginEnable=true`、
   `AutomaticLogin=radxa`、`WaylandEnable=false`（原文件备份成了 `daemon.conf.bak.*`）

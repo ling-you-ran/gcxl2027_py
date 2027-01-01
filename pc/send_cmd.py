@@ -38,7 +38,7 @@ CONF = os.path.join(HERE, "board.txt")
 RT = os.path.abspath(os.path.join(HERE, "..", "board"))
 USER = "radxa"
 PASS = "radxa"
-REMOTE_DIR = "/home/radxa/sorting"
+REMOTE_DIR = "/home/radxa/project/gcxl2027_py"
 
 CODES = {11: "仅移动", 0: "分类完成", -1: "错误"}
 for _i in range(1, 7):
