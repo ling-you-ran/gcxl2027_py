@@ -78,6 +78,9 @@ GRAB_FROM_SIDE = False
 # 抓取时 y 的下限，低于它一律按这个值发
 GRAB_Y_MIN = 49.0
 
+# 发 1~6 盒号时 x 的下限：x < 74 一律按 74 发（只影响 1~6，不影响 11/0/-1）
+GRAB_X_MIN = 74.0
+
 # 俯视与侧视算出的位置差超过这个值(mm)，就改用侧视
 FUSE_MAX_MM = 12.0
 
@@ -674,6 +677,11 @@ class Runner:
             self.fail += 1
             return False
         item["bin"] = b
+        # 发 1~6 盒号时 x 下限 74（x < 74 一律按 74 发；不影响 11 移动）
+        if tx < GRAB_X_MIN:
+            self.log("      抓取 x=%.2f 低于下限，钳到 %.0f" % (tx, GRAB_X_MIN))
+            tx = GRAB_X_MIN
+            item["x"] = tx
         self.prev_pos = (float(tx), float(ty))   # 记下这次发的坐标
         self.log("      计时 俯视抓图+识别 %.2fs" % (_now() - _t_top))
         self.log("  [5] 归到 %s（%s / %s）"

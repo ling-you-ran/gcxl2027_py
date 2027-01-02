@@ -29,10 +29,18 @@ FRAME_LEN = 2 + BODY_LEN + 1              # 15
 DEFAULT_PORT = "/dev/ttyACM0"
 DEFAULT_BAUD = 115200
 
+# 发 1~6（储物盒）时 x 的下限：若 x < 74 一律按 74 发
+# （只对 1~6 生效，11 仅移动 / 0 完成 / -1 错误都不改）
+BIN_MIN_X = 74.0
+
 
 def build_frame(mode, x, y):
     """按协议组一帧 15 字节"""
-    body = struct.pack(BODY_FMT, int(mode), float(x), float(y))
+    m = int(mode)
+    x = float(x)
+    if 1 <= m <= 6 and x < BIN_MIN_X:
+        x = BIN_MIN_X
+    body = struct.pack(BODY_FMT, m, x, float(y))
     chk = 0
     for b in body:
         chk ^= b

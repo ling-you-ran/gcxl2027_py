@@ -139,6 +139,7 @@ CAM_FIX    = (0.0, 0.0)
 TOP_FIX    = (5.0, 0.0)
 GRAB_FROM_SIDE = False
 GRAB_Y_MIN = 49.0
+GRAB_X_MIN = 74.0          # 发 1~6 盒号时 x<74 → 按 74 发（cdc_pos.BIN_MIN_X 同值）
 FUSE_MAX_MM = 12.0
 TOP_VOTE_FRAMES = 1
 Y_OFFSET = 0.0
